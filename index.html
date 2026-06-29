@@ -1,0 +1,1831 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bytecp 桌面机器人助手产品分析报告</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-soft: #f9fafb;
+      --surface-blue: #f3f7ff;
+      --ink: #111827;
+      --ink-soft: #344054;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --line-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --teal: #475467;
+      --teal-soft: #f8fafc;
+      --amber: #b45309;
+      --amber-soft: #fff7ed;
+      --green: #475467;
+      --green-soft: #f8fafc;
+      --shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+      --max: 1440px;
+      --sidebar: 260px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--ink);
+      font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+        sans-serif;
+      line-height: 1.58;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 18px;
+      top: -48px;
+      z-index: 50;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      transition: top 0.16s ease;
+    }
+
+    .skip-link:focus {
+      top: 14px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(280px, 420px) auto;
+      align-items: center;
+      gap: 18px;
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 14px 24px;
+    }
+
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 850;
+      letter-spacing: 0;
+    }
+
+    .brand-title {
+      min-width: 0;
+    }
+
+    .brand-title strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 15px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand-title span {
+      display: block;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .search {
+      position: relative;
+    }
+
+    .search input {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      padding: 9px 42px 9px 16px;
+      outline: none;
+    }
+
+    .search input:focus {
+      border-color: #bfdbfe;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      padding: 2px 8px;
+      font-size: 11px;
+      transform: translateY(-50%);
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .pill-button {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-soft);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 720;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .pill-button:hover,
+    .pill-button[aria-pressed="true"] {
+      border-color: #bfdbfe;
+      background: var(--surface-blue);
+      color: var(--accent);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+      gap: 22px;
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 22px 24px 72px;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      align-self: start;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+      overflow: visible;
+    }
+
+    .sidebar-header {
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      padding: 18px 18px 14px;
+    }
+
+    .sidebar-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav-list {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+    }
+
+    .nav-item {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 10px;
+      text-align: left;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item[aria-current="page"] {
+      border-color: #bfdbfe;
+      background: var(--surface-blue);
+      color: var(--accent);
+    }
+
+    .nav-item.is-disabled {
+      color: #98a2b3;
+      cursor: default;
+    }
+
+    .nav-item.is-disabled:hover {
+      border-color: transparent;
+      background: transparent;
+      color: #98a2b3;
+    }
+
+    .nav-num {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 8px;
+      background: #f2f4f7;
+      color: #475467;
+      font-size: 12px;
+      font-weight: 820;
+    }
+
+    .nav-item[aria-current="page"] .nav-num {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .nav-text strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .nav-text span {
+      display: block;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-badge {
+      border-radius: 999px;
+      background: #f2f4f7;
+      color: #667085;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 760;
+    }
+
+    .main {
+      display: grid;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .search-status {
+      display: none;
+      margin-bottom: 14px;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: var(--surface-blue);
+      color: #1e3a8a;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .search-status.is-visible {
+      display: block;
+    }
+
+    .page {
+      display: block;
+      scroll-margin-top: 94px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .page-hero {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: stretch;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(249, 250, 251, 0.98)),
+        var(--surface-soft);
+      padding: 34px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 820;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: none;
+      font-size: clamp(33px, 4vw, 52px);
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.3vw, 34px);
+    }
+
+    h3 {
+      font-size: 20px;
+    }
+
+    h4 {
+      font-size: 15px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .lead {
+      max-width: none;
+      margin-top: 14px;
+      color: #475467;
+      font-size: 17px;
+    }
+
+    .page-body {
+      display: grid;
+      gap: 22px;
+      padding: 28px 34px 36px;
+    }
+
+    .section {
+      display: grid;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 24px;
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .section-header {
+      display: grid;
+      gap: 8px;
+    }
+
+    .section-header .pill-button {
+      justify-self: start;
+    }
+
+    .section-kicker {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 820;
+      text-transform: uppercase;
+    }
+
+    .section-copy {
+      max-width: none;
+      color: #475467;
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid.four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .card,
+    .quote-card,
+    .metric-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 18px;
+    }
+
+    .card.soft {
+      background: var(--surface-soft);
+    }
+
+    .metric-card {
+      display: grid;
+      gap: 8px;
+      min-height: 156px;
+    }
+
+    .metric-card strong {
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    .metric-card p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-tag {
+      display: inline-flex;
+      width: fit-content;
+      border-radius: 999px;
+      background: var(--surface-blue);
+      color: var(--accent);
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 780;
+    }
+
+    .keyword {
+      display: inline;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      border-radius: 6px;
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+      font-weight: 880;
+      padding: 1px 5px;
+    }
+
+    .keyword.teal,
+    .keyword.amber,
+    .keyword.green {
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+    }
+
+    .quote-card {
+      position: relative;
+      border-color: #bfdbfe;
+      background: var(--surface-blue);
+    }
+
+    .quote-card p {
+      color: #1e3a8a;
+      font-size: 20px;
+      font-weight: 820;
+      line-height: 1.48;
+    }
+
+    .quote-card small {
+      display: block;
+      margin-top: 10px;
+      color: #475569;
+    }
+
+    #page-04 .quote-card,
+    #page-05 .quote-card {
+      border-color: var(--line);
+      background: var(--surface-soft);
+    }
+
+    #page-04 .quote-card p,
+    #page-05 .quote-card p {
+      color: var(--ink);
+    }
+
+    .callout {
+      display: grid;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      color: var(--ink-soft);
+      padding: 18px;
+    }
+
+    .callout strong {
+      font-size: 15px;
+    }
+
+    .report-map {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .map-step {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 14px;
+    }
+
+    .map-step span {
+      display: inline-flex;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      background: #f2f4f7;
+      color: #475467;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 820;
+    }
+
+    .map-step.is-ready {
+      border-color: #bfdbfe;
+      background: var(--surface-blue);
+    }
+
+    .map-step.is-ready span {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .map-step strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .map-step p {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .definition-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .definition-item {
+      background: var(--surface);
+      padding: 16px;
+    }
+
+    .definition-item span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 780;
+    }
+
+    .definition-item strong {
+      display: block;
+      margin-top: 5px;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .value-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .value-card {
+      position: relative;
+      display: grid;
+      min-height: 182px;
+      gap: 10px;
+      align-content: start;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 18px;
+      transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .value-card:hover,
+    .value-card:focus-within {
+      border-color: #93c5fd;
+      box-shadow: 0 16px 36px rgba(37, 99, 235, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .value-card h3 {
+      font-size: 17px;
+    }
+
+    .value-card p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hover-note {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      display: none;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.98);
+      color: #1e3a8a;
+      padding: 10px;
+      font-size: 12px;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    .value-card:hover .hover-note,
+    .value-card:focus-within .hover-note {
+      display: block;
+    }
+
+    .text-button {
+      width: fit-content;
+      border: 0;
+      border-radius: 999px;
+      background: var(--surface-blue);
+      color: var(--accent);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 780;
+    }
+
+    .text-button:hover {
+      background: #dbeafe;
+      color: var(--accent-strong);
+    }
+
+    .formula {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      padding: 16px;
+    }
+
+    .formula span {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink-soft);
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 760;
+    }
+
+    .formula b {
+      color: var(--muted);
+    }
+
+    .boundary-table,
+    .content-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .boundary-table th,
+    .boundary-table td,
+    .content-table th,
+    .content-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .boundary-table tr:last-child th,
+    .boundary-table tr:last-child td,
+    .content-table tr:last-child th,
+    .content-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .boundary-table th,
+    .content-table th {
+      background: var(--surface-soft);
+      color: #475467;
+      font-size: 12px;
+      font-weight: 820;
+    }
+
+    .boundary-table td,
+    .content-table td {
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .content-table td ul {
+      display: grid;
+      gap: 7px;
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .boundary-table td:first-child {
+      width: 180px;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: #475467;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 720;
+    }
+
+    .chip.strong {
+      border-color: var(--line);
+      background: var(--surface-soft);
+      color: var(--ink-soft);
+    }
+
+    .split-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .plain-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .plain-list li {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 12px;
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .plain-list > li > span:first-child {
+      display: grid;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--surface-blue);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      background: rgba(15, 23, 42, 0.32);
+    }
+
+    .drawer.is-open {
+      display: block;
+    }
+
+    .drawer-panel {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: grid;
+      width: min(520px, 100%);
+      height: 100%;
+      grid-template-rows: auto minmax(0, 1fr);
+      border-left: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: -20px 0 50px rgba(15, 23, 42, 0.16);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      padding: 22px;
+    }
+
+    .drawer-header span {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 820;
+    }
+
+    .drawer-header h2 {
+      margin-top: 5px;
+      font-size: 23px;
+    }
+
+    .drawer-close {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .drawer-body {
+      overflow: auto;
+      padding: 22px;
+    }
+
+    .drawer-body p {
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .drawer-body .drawer-note {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      color: var(--muted);
+      padding: 14px;
+      font-size: 13px;
+    }
+
+    .focus-ring:focus-visible,
+    .nav-item:focus-visible,
+    .pill-button:focus-visible,
+    .text-button:focus-visible,
+    .drawer-close:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.22);
+      outline-offset: 2px;
+    }
+
+    .search-dim {
+      opacity: 0.24;
+    }
+
+    @media (max-width: 1080px) {
+      .topbar-inner {
+        grid-template-columns: 1fr;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+
+      .nav-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .page-hero,
+      .split-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .grid.three,
+      .grid.four,
+      .value-grid,
+      .report-map,
+      .definition-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner,
+      .layout {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .nav-list,
+      .grid.two,
+      .grid.three,
+      .grid.four,
+      .value-grid,
+      .report-map,
+      .definition-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .page-hero,
+      .page-body {
+        padding: 22px;
+      }
+
+      .section-header {
+        display: grid;
+      }
+
+      .boundary-table,
+      .content-table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+
+    @media print {
+      .topbar,
+      .sidebar,
+      .drawer,
+      .text-button {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      .layout {
+        display: block;
+        padding: 0;
+      }
+
+      .page {
+        display: block !important;
+        border: 0;
+        box-shadow: none;
+        page-break-after: always;
+      }
+
+      .page-hero,
+      .page-body {
+        padding: 22px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到报告内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#page-01" aria-label="返回报告开头">
+        <span class="brand-mark">BC</span>
+        <span class="brand-title">
+          <strong>Bytecp 体验优化报告</strong>
+          <span>桌面机器人助手产品分析报告</span>
+        </span>
+      </a>
+
+      <label class="search" aria-label="搜索报告内容">
+        <input id="reportSearch" type="search" placeholder="搜索定位、价值点、边界..." autocomplete="off" />
+        <span class="search-kbd">/</span>
+      </label>
+
+      <div class="top-actions" aria-label="页面操作">
+        <button class="pill-button focus-ring" type="button" data-action="toc">目录</button>
+        <button class="pill-button focus-ring" type="button" data-action="print">打印</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="toc" aria-label="章节目录">
+      <div class="sidebar-header">
+        <strong>报告章节</strong>
+        <p>产品定位、目标用户、核心流程、竞品对比和差异化竞争点。</p>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-item focus-ring" type="button" data-page-target="page-01">
+          <span class="nav-num">01</span>
+          <span class="nav-text"><strong>背景定位</strong><span>报告背景与建议定位</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-02">
+          <span class="nav-num">02</span>
+          <span class="nav-text"><strong>价值边界</strong><span>核心价值与产品边界</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-03">
+          <span class="nav-num">03</span>
+          <span class="nav-text"><strong>用户画像</strong><span>白领用户与画像表</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-04">
+          <span class="nav-num">04</span>
+          <span class="nav-text"><strong>核心流程</strong><span>任务到产物链路</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-05">
+          <span class="nav-num">05</span>
+          <span class="nav-text"><strong>战略对比</strong><span>竞品定位与策略判断</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-06">
+          <span class="nav-num">06</span>
+          <span class="nav-text"><strong>功能对比</strong><span>任务、产物、专家、技能</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-07">
+          <span class="nav-num">07</span>
+          <span class="nav-text"><strong>体验对比</strong><span>理解、执行、产物、信任</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+        <button class="nav-item focus-ring" type="button" data-page-target="page-08">
+          <span class="nav-num">08</span>
+          <span class="nav-text"><strong>优化目标</strong><span>差异化与设计目标</span></span>
+          <span class="nav-badge">报告</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="search-status" id="searchStatus" role="status" aria-live="polite"></div>
+
+      <article class="page" id="page-01" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">01 / 报告背景与产品定位</p>
+            <h1>报告背景与产品定位</h1>
+            <p class="lead">Bytecp 是一款帮助用户用自然语言规划任务、连接工具并交付产物的桌面机器人助手。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">1</p>
+                <h2>报告背景</h2>
+              </div>
+            </div>
+            <div class="card soft">
+              <p>Bytecp 是一款桌面机器人助手，帮助用户用自然语言规划任务、调用和创建专家与技能、连接办公工具，并获得可追溯的执行步骤与可交付产物。</p>
+              <p style="margin-top: 12px;">当前产品处于 1.0 原型阶段，本次报告聚焦核心板块的体验优化，包括任务对话、专家、技能和设置等。</p>
+              <p style="margin-top: 12px;">Bytecp 的能力形态接近 WorkBuddy 与 Codex，但相比偏编程场景的 Codex，Bytecp 更接近轻量办公助手，更强调直接易用、快速上手和即时解决日常工作问题。后续体验优化的重点，不是继续堆叠能力，而是<span class="keyword">围绕用户如何更容易理解、启动任务、跟踪过程并获得结果来重组体验</span>。</p>
+            </div>
+            <div class="callout">
+              <strong>报告目的</strong>
+              <p>本报告基于当前原型体验和相关竞品方向，对 Bytecp 的产品定位、目标用户、核心流程、竞品对比和差异化竞争点进行梳理，为后续核心板块体验优化提供参考。</p>
+            </div>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">2.1</p>
+                <h2>建议定位</h2>
+              </div>
+              <button class="pill-button focus-ring" type="button" data-page-jump="page-02">查看价值与边界</button>
+            </div>
+
+            <div class="quote-card">
+              <p>Bytecp 是一款面向知识工作者的轻量型桌面 AI 工作助理，用户通过自然语言交代目标，AI 自动规划步骤、调用专家/技能/连接器并生成可追溯产物，帮助用户把“问 AI”升级为“让 AI 帮我完成一件事”。</p>
+            </div>
+
+            <div class="definition-strip" aria-label="定位拆解">
+              <div class="definition-item">
+                <span>面向谁</span>
+                <strong>知识工作者</strong>
+              </div>
+              <div class="definition-item">
+                <span>核心方式</span>
+                <strong>自然语言交代目标，AI 自动规划执行</strong>
+              </div>
+              <div class="definition-item">
+                <span>关键结果</span>
+                <strong>生成可追溯产物</strong>
+              </div>
+            </div>
+
+            <div class="callout">
+              <strong>更适合的产品定位</strong>
+              <p>轻量桌面 Agent 工作台：让普通用户也能把任务交给 AI 规划、执行、沉淀和复用。</p>
+            </div>
+          </section>
+
+        </div>
+      </article>
+
+      <article class="page" id="page-02" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">02 / 核心价值点与产品边界</p>
+            <h1>核心价值点与产品边界</h1>
+            <p class="lead">Bytecp 的核心价值不是提供一个更强的聊天入口，而是帮助用户把一个模糊的工作目标转化为可执行、可追踪、可复用的任务结果。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">2.2</p>
+                <h2>产品核心价值点</h2>
+              </div>
+              <p class="section-copy">Bytecp 的核心价值不是提供一个更强的聊天入口，而是帮助用户把一个模糊的工作目标转化为可执行、可追踪、可复用的任务结果。</p>
+            </div>
+
+            <div class="value-grid" aria-label="Bytecp 核心价值点">
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">启动</span>
+                <h3>降低任务启动成本</h3>
+                <p>用户只需要用自然语言描述想完成的目标。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="降低任务启动成本" data-detail-meta="核心价值点" data-detail-body="用户不需要学习复杂提示词或配置流程，只需要用自然语言描述想完成的目标，Bytecp 帮助理解任务、补全上下文并启动执行。">查看完整说明</button>
+                <div class="hover-note">用户不需要学习复杂提示词或配置流程，Bytecp 帮助理解任务、补全上下文并启动执行。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">规划</span>
+                <h3>自动规划执行路径</h3>
+                <p>系统将用户目标拆解为可执行步骤。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="自动规划执行路径" data-detail-meta="核心价值点" data-detail-body="系统将用户目标拆解为可执行步骤，明确先做什么、后做什么、需要哪些资料、调用哪些专家或技能。">查看完整说明</button>
+                <div class="hover-note">明确先做什么、后做什么、需要哪些资料、调用哪些专家或技能。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">交付</span>
+                <h3>交付可用工作产物</h3>
+                <p>结果不只是对话回复，而是可继续编辑的产物。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="交付可用工作产物" data-detail-meta="核心价值点" data-detail-body="结果不只是对话回复，而是沉淀为文档、表格、报告、方案、文件等可继续编辑和复用的工作产物。">查看完整说明</button>
+                <div class="hover-note">沉淀为文档、表格、报告、方案、文件等可继续编辑和复用的工作产物。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">追溯</span>
+                <h3>过程透明可追溯</h3>
+                <p>用户可以查看执行步骤、生成文件、历史变更和关键决策。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="过程透明可追溯" data-detail-meta="核心价值点" data-detail-body="用户可以查看执行步骤、生成文件、历史变更和关键决策，知道 AI 做了什么、为什么这样做、改了哪里。">查看完整说明</button>
+                <div class="hover-note">知道 AI 做了什么、为什么这样做、改了哪里。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">复用</span>
+                <h3>让专业能力可复用</h3>
+                <p>专家、技能和自动化沉淀高频任务与专业方法。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="让专业能力可复用" data-detail-meta="核心价值点" data-detail-body="通过专家、技能和自动化，把高频任务、专业方法和固定流程沉淀下来，减少重复描述和重复操作。">查看完整说明</button>
+                <div class="hover-note">把高频任务、专业方法和固定流程沉淀下来，减少重复描述和重复操作。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">可控</span>
+                <h3>保持用户可控与安全感</h3>
+                <p>通过本地运行、权限确认、日志和版本回退增强掌控感。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="保持用户可控与安全感" data-detail-meta="核心价值点" data-detail-body="通过本地运行、权限确认、关键动作确认、执行日志和版本回退，让用户在使用 Agent 执行任务时保持掌控感。">查看完整说明</button>
+                <div class="hover-note">通过权限确认、关键动作确认、执行日志和版本回退建立安全感。</div>
+              </div>
+
+              <div class="value-card" tabindex="0">
+                <span class="metric-tag">融入</span>
+                <h3>融入日常工作流</h3>
+                <p>连接器和 IM 频道让 Bytecp 进入已有工作场景。</p>
+                <button class="text-button focus-ring" type="button" data-detail-title="融入日常工作流" data-detail-meta="核心价值点" data-detail-body="通过连接器和 IM 频道，让 Bytecp 能够读取授权资料、接收任务、发送结果，进入用户已有的工作场景。">查看完整说明</button>
+                <div class="hover-note">读取授权资料、接收任务、发送结果，进入用户已有的工作场景。</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">Value Formula</p>
+                <h2>价值公式</h2>
+              </div>
+            </div>
+            <div class="formula" aria-label="Bytecp 价值公式">
+              <span>自然语言目标输入</span>
+              <b>+</b>
+              <span>AI 自动规划执行</span>
+              <b>+</b>
+              <span>产物沉淀追踪</span>
+              <b>+</b>
+              <span>专家技能复用</span>
+              <b>=</b>
+              <span>轻量可控的个人工作助理</span>
+            </div>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">2.3</p>
+                <h2>产品边界</h2>
+              </div>
+              <p class="section-copy">Bytecp 的核心不是“聊天”，而是任务执行；不是“写代码”，而是完成日常工作任务；不是“复杂自动化配置”，而是用户一句话下达目标，系统帮用户完成拆解和执行。</p>
+            </div>
+
+            <table class="boundary-table" aria-label="Bytecp 产品边界">
+              <tbody>
+                <tr>
+                  <td>核心对象</td>
+                  <td>普通知识工作任务</td>
+                </tr>
+                <tr>
+                  <td>核心入口</td>
+                  <td>新任务 / 自然语言目标输入</td>
+                </tr>
+                <tr>
+                  <td>核心过程</td>
+                  <td>AI 自动规划、执行、确认、调整</td>
+                </tr>
+                <tr>
+                  <td>核心结果</td>
+                  <td>文档、表格、方案、报告、任务产物</td>
+                </tr>
+                <tr>
+                  <td>核心沉淀</td>
+                  <td>专家、技能、自动化、历史任务</td>
+                </tr>
+                <tr>
+                  <td>核心信任机制</td>
+                  <td>本地可控、过程透明、变更可追溯</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+        </div>
+      </article>
+
+      <article class="page" id="page-03" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">03 / 目标用户画像</p>
+            <h1>目标用户画像</h1>
+            <p class="lead">Bytecp 的第一批核心用户应优先聚焦日常办公场景中的白领用户：他们不想研究复杂 Agent 配置，但每天需要处理大量资料整理、文档撰写、会议纪要、表格处理、报告生成和跨工具协作任务。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">3.1</p>
+                <h2>核心用户总结</h2>
+              </div>
+            </div>
+            <div class="quote-card">
+              <p><span class="keyword">白领办公用户</span>：会用 AI，但仍需要自己拆任务、找资料、复制粘贴、整理格式和追踪结果；他们需要的是能直接交付结果的轻量办公助手。</p>
+            </div>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">3.2</p>
+                <h2>用户画像表</h2>
+              </div>
+            </div>
+            <table class="content-table" aria-label="用户画像表">
+              <thead>
+                <tr>
+                  <th>用户类型</th>
+                  <th>典型角色</th>
+                  <th>核心场景</th>
+                  <th>当前痛点</th>
+                  <th>Bytecp 价值</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>日常办公白领</strong></td>
+                  <td>行政、运营、市场、HR、销售支持、项目助理</td>
+                  <td>写周报、整理会议纪要、生成通知、汇总资料、处理表格</td>
+                  <td>任务琐碎重复，经常需要在多个工具之间复制、整理和改格式</td>
+                  <td>帮助用户快速完成基础办公任务，减少重复劳动</td>
+                </tr>
+                <tr>
+                  <td><strong>业务分析型白领</strong></td>
+                  <td>产品经理、市场分析、运营分析、咨询顾问</td>
+                  <td>竞品分析、用户反馈整理、方案撰写、数据总结、报告生成</td>
+                  <td>会用 AI，但仍要自己拆解任务、整理信息并产出结构化文档</td>
+                  <td>将模糊目标转化为任务计划，并生成可交付报告或方案</td>
+                </tr>
+                <tr>
+                  <td><strong>协作沟通型白领</strong></td>
+                  <td>项目经理、部门负责人、跨部门协作者</td>
+                  <td>会议材料、项目进展、任务跟进、跨部门沟通、IM 中发起任务</td>
+                  <td>信息分散在文档、IM、表格和会议记录中，汇总和跟进成本高</td>
+                  <td>连接办公工具和 IM，帮助用户汇总信息、追踪任务并输出结果</td>
+                </tr>
+                <tr>
+                  <td><strong>专业服务型白领</strong></td>
+                  <td>法务、财务、设计、培训、销售顾问</td>
+                  <td>合同初审、财务说明、设计评审、培训材料、客户方案</td>
+                  <td>专业任务重复度高，但每次都要重新组织提示词和输出格式</td>
+                  <td>通过专家和技能沉淀专业方法，形成可复用工作流</td>
+                </tr>
+                <tr>
+                  <td><strong>轻量管理者</strong></td>
+                  <td>小团队负责人、创业者、部门主管</td>
+                  <td>制定计划、分解任务、整理汇报、生成周会材料、查看结果</td>
+                  <td>没有专职助理，很多管理杂活不复杂但耗时间</td>
+                  <td>像轻量办公助理一样完成初稿、整理资料、生成汇报产物</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </article>
+
+      <article class="page" id="page-04" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">04 / 核心用户流程</p>
+            <h1>核心用户流程</h1>
+            <p class="lead">基于当前原型能力和参考竞品分析文档中的流程梳理，Bytecp 的核心流程不应只是“对话问答”，而应围绕发起任务、召唤专家、调用技能、连接 IM / 自动化、查看产物与追溯五条主线展开。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">4.1</p>
+                <h2>主流程：从“提出目标”到“拿到产物”</h2>
+              </div>
+            </div>
+            <p class="section-copy">建议将 Bytecp 的核心主流程定义为：</p>
+            <div class="quote-card">
+              <p>发起任务 → 系统理解目标 → 匹配专家 / 技能 / 资料 → 自动规划步骤 → 执行与确认 → 生成产物 → 查看变更 → 复用为专家 / 技能 / 自动化</p>
+            </div>
+            <table class="content-table" aria-label="核心主流程">
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>用户行为</th>
+                  <th>系统行为</th>
+                  <th>当前体验问题</th>
+                  <th>优化重点</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>发起任务</strong></td><td>用户在首页或新任务页输入自然语言目标，也可以上传文件或选择工作区</td><td>系统识别任务意图，匹配默认或指定专家，进入会话并开始任务执行</td><td>首次进入时<span class="keyword">输入框为空白</span>，用户可能不知道说什么；缺少明确的新手首个成功任务；专家推荐与任务意图的匹配不够显性</td><td>首页提供高频任务入口和“试试这样说”；输入时自动识别意图并推荐专家 / 技能 / 文件；为首次用户设计高成功率的首个任务</td></tr>
+                <tr><td><strong>理解目标</strong></td><td>用户确认任务目标、补充资料、说明期望产物</td><td>系统总结目标理解、识别缺失信息、列出需要用户确认的内容</td><td>如果直接进入对话，用户难以判断 AI 是否真正理解任务</td><td>任务开始后先展示“我理解你的目标是……”以及待补充信息</td></tr>
+                <tr><td><strong>规划步骤</strong></td><td>用户查看计划，并确认是否开始执行</td><td>系统拆解任务步骤，说明预计生成产物、需要调用的专家 / 技能 / 连接器</td><td>当前“自主规划与执行”的概念存在，但<span class="keyword">执行计划的可见性不足</span></td><td>展示<span class="keyword">执行计划</span>、预计产物、所需资料、风险动作和确认点</td></tr>
+                <tr><td><strong>执行任务</strong></td><td>用户等待、暂停、继续、补充信息或确认关键动作</td><td>系统按步骤执行任务，展示当前进度、状态和日志</td><td>执行过程容易像聊天等待，缺少明确任务流状态</td><td>将执行过程从“聊天流”改成<span class="keyword">“任务流”</span>，展示待理解、已规划、执行中、需要确认、已生成产物、失败可重试等状态</td></tr>
+                <tr><td><strong>生成产物</strong></td><td>用户查看文档、表格、报告、方案、文件等结果</td><td>系统沉淀产物、工作目录、修改记录和版本</td><td>右侧产物面板默认折叠时，用户可能错过关键产物；产物、文件、变更概念容易混淆</td><td>任务完成后默认展示<span class="keyword">产物摘要卡片</span>；弱化技术命名，将原有标签转化为<span class="keyword">“产物 / 工作目录 / 修改记录”</span></td></tr>
+                <tr><td><strong>追溯变更</strong></td><td>用户查看任务步骤、文件修改和版本记录</td><td>系统展示操作日志、文件变更、版本对比和失败原因</td><td>用户不一定知道 AI 做了哪些操作、改了哪些文件</td><td>增加<span class="keyword">执行日志</span>、变更记录、版本对比和一键回退</td></tr>
+                <tr><td><strong>复用能力</strong></td><td>用户将高频任务保存为专家、技能、模板或自动化</td><td>系统沉淀任务流程，并在后续同类任务中推荐</td><td>自动化、技能、专家与任务结果的衔接还不够自然</td><td>在任务完成后提示<span class="keyword">“保存为技能 / 专家 / 自动化”</span>，而不是让用户冷启动时先配置</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">4.2</p><h2>核心流程结论</h2></div></div>
+            <p class="section-copy">Bytecp 的核心流程应从“对话驱动”升级为<span class="keyword">“任务驱动”</span>：</p>
+            <div class="quote-card"><p>用户不是来和 AI 聊天，而是来<span class="keyword">召唤合适专家</span>、交代任务、跟踪过程，并拿到<span class="keyword">可复用的工作产物</span>。</p></div>
+            <p class="section-copy">流程层的重点是形成稳定闭环，而不是继续堆叠入口或概念：</p>
+            <div class="quote-card"><p>提出目标 → 明确理解 → 可见计划 → 可控执行 → 产物交付 → 变更追溯 → 能力复用</p></div>
+            <p class="section-copy">该闭环用于承接后续体验判断：用户能否看懂 Bytecp、能否顺利起步、能否信任执行过程，并最终拿到可继续使用的结果。</p>
+          </section>
+        </div>
+      </article>
+
+      <article class="page" id="page-05" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">05 / 战略层对比</p>
+            <h1>战略层对比：产品定位、目标用户与 Bytecp 策略判断</h1>
+            <p class="lead">本部分从产品战略层对比 Bytecp 与相关竞品，重点判断：各产品分别服务什么用户、解决什么问题，以及 Bytecp 应该如何确定自己的竞争位置。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <table class="content-table" aria-label="竞品类型参考价值">
+              <thead><tr><th>竞品类型</th><th>代表产品</th><th>对 Bytecp 的参考价值</th></tr></thead>
+              <tbody>
+                <tr><td><strong>直接办公 Agent 竞品</strong></td><td>WorkBuddy</td><td>判断桌面 AI 办公助手、任务执行、多 IM 触达等方向</td></tr>
+                <tr><td><strong>个人 / 开源 Agent 参考</strong></td><td>QwenPaw</td><td>参考个人助手、技能扩展、本地优先、多 IM 频道等能力</td></tr>
+                <tr><td><strong>知识工作 Agent 参考</strong></td><td>Claude Cowork、Manus / Genspark</td><td>参考任务委派、产物生成、场景入口和工作空间组织方式</td></tr>
+                <tr><td><strong>企业平台级竞品</strong></td><td>钉钉悟空、飞书 Aily</td><td>判断 Bytecp 在企业协作平台生态中的差异化空间</td></tr>
+                <tr><td><strong>执行可信度参考</strong></td><td>Codex</td><td>参考任务状态、执行日志、变更追踪、人工确认机制，而非对标编程场景</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">5.1</p><h2>战略层对比与 Bytecp 判断</h2></div></div>
+            <table class="content-table" aria-label="战略层对比与 Bytecp 判断">
+              <thead><tr><th>产品</th><th>产品定位与目标用户</th><th>对 Bytecp 的参考价值</th><th>Bytecp 的策略判断</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Bytecp</strong></td><td>轻量桌面 AI 工作助理，面向非技术知识工作者，帮助用户通过自然语言发起任务，由 AI 自主规划、执行并沉淀产物</td><td>本品当前已经具备任务、专家、技能、连接器、自动化、IM 频道等 Agent 基础模块</td><td>应聚焦<span class="keyword">“轻量、直接、易用、可控、面向日常工作任务”</span>，避免做成复杂配置平台</td></tr>
+                <tr><td><strong>WorkBuddy</strong></td><td>全场景桌面 AI 智能体 / 办公 AI 助手，面向职场用户、中小企业和部分开发者</td><td>可参考其桌面助手、多 IM 集成、远程控制、本地文件操作和办公执行能力</td><td>WorkBuddy 是最直接竞品之一。Bytecp 不宜正面竞争生态入口，而应通过<span class="keyword">“专家角色化 + 轻量办公执行 + 产物交付”</span>形成差异</td></tr>
+                <tr><td><strong>Claude Cowork</strong></td><td>面向知识工作的 AI 同事，用户交代目标后，由 AI 处理本地文件、应用和重复性任务</td><td>可参考其“用户给目标，AI 完成交付物”的产品心智</td><td>Bytecp 应强化<span class="keyword">“委派任务 → 自动执行 → 返回产物”</span>的表达，而不是过度强调 Agent、MCP、执行环境等技术能力</td></tr>
+                <tr><td><strong>QwenPaw</strong></td><td>开源个人智能体工作站，面向开发者、技术爱好者和愿意配置工具的个人用户</td><td>可参考其本地 / 云端部署、多 IM 频道、记忆、技能和可扩展机制</td><td>Bytecp 应借鉴其开放能力，但必须<span class="keyword">降低配置门槛</span>，面向普通职场用户做更产品化的体验</td></tr>
+                <tr><td><strong>Manus / Genspark</strong></td><td>通用行动型 Agent / AI Workspace，面向泛办公、创作、研究和内容生成用户，强调多类型产物生成</td><td>可参考产物导向、场景卡片、工作空间和模板化任务入口</td><td>Bytecp 不应做大而全的产物平台，应优先打穿<span class="keyword">日常知识工作任务</span>，例如资料整理、文件总结、报告生成、竞品分析和表格处理</td></tr>
+                <tr><td><strong>钉钉悟空</strong></td><td>AI 原生工作平台，面向中大型企业，强调 AI 员工、CLI 执行、行业方案和企业级协同</td><td>可参考其企业级 AI 员工、行业方案、组织权限、安全审计和平台化能力</td><td>钉钉悟空是平台级竞品，会从 B 端生态挤压 Bytecp。Bytecp 不宜正面进入大型企业平台战，而应先聚焦<span class="keyword">个人和小团队的轻量办公 Agent</span></td></tr>
+                <tr><td><strong>飞书 Aily</strong></td><td>飞书生态内的 AI 顾问，面向知识型组织，强调知识问答、内容生成和飞书协作集成</td><td>可参考其知识库问答、内容生成、协作场景嵌入和企业知识管理能力</td><td>飞书 Aily 更偏协作办公和知识管理。Bytecp 应避免只做“问答顾问”，而要突出<span class="keyword">“自主执行 + 产物交付 + 专家角色化”</span></td></tr>
+                <tr><td><strong>Codex</strong></td><td>软件工程 Agent，面向开发者和研发团队，强调代码生成、执行、测试和变更提交</td><td>可参考任务状态、执行日志、文件变更、沙箱和人工确认机制</td><td>Codex 不是 Bytecp 的直接竞品，但其<span class="keyword">“执行可信度”</span>值得借鉴。Bytecp 应将类似机制迁移到非技术办公任务中</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">5.2</p><h2>战略层结论</h2></div></div>
+            <p class="section-copy">Bytecp 不应该被定义为“低配 Codex”，也不适合一开始做成“大而全 Genspark / Manus”或“企业版钉钉悟空 / 飞书 Aily”。它更适合切入一个<span class="keyword">更轻、更明确</span>的位置：</p>
+            <div class="quote-card"><p><span class="keyword">面向非技术知识工作者</span>的<span class="keyword">轻量桌面 AI 办公助理</span>。</p></div>
+            <p class="section-copy">Bytecp 的战略位置可以概括为：</p>
+            <ul class="plain-list">
+              <li><span>1</span><p><strong>比 WorkBuddy 更角色化</strong>：WorkBuddy 更像通用智能体，Bytecp 可以强化<span class="keyword">“专家召唤”心智</span>，让用户通过产品、法务、财税、设计、市场等专家角色快速进入任务。</p></li>
+              <li><span>2</span><p><strong>比钉钉悟空 / 飞书 Aily 更轻</strong>：不先做中大型企业平台，而是服务<span class="keyword">个人和小团队的轻量办公任务</span>。</p></li>
+              <li><span>3</span><p><strong>比 QwenPaw 更产品化</strong>：保留技能、IM、记忆、本地优先等扩展能力，但<span class="keyword">降低配置和理解成本</span>。</p></li>
+              <li><span>4</span><p><strong>比 Manus / Genspark 更聚焦</strong>：不追求所有产物类型，而是先打穿<span class="keyword">“办公任务 → 执行过程 → 可用产物 → 能力复用”</span>的工作链路。</p></li>
+              <li><span>5</span><p><strong>借鉴 Codex 的<span class="keyword">可信执行机制</span></strong>：不做编程 Agent，但学习其任务状态、日志、变更记录和人工确认机制。</p></li>
+            </ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="page" id="page-06" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">06 / 功能能力对比</p>
+            <h1>功能能力对比：任务、产物、专家、技能与连接器</h1>
+            <p class="lead">本部分从功能能力层对比 Bytecp 与竞品，重点判断：Bytecp 当前已经具备哪些能力、与竞品相比差异在哪里，以及后续功能应该如何聚焦。</p>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">6.1</p><h2>功能能力对比与 Bytecp 判断</h2></div></div>
+            <table class="content-table" aria-label="功能能力对比与 Bytecp 判断">
+              <thead><tr><th>对比维度</th><th>竞品表现</th><th>Bytecp 当前状态</th><th>Bytecp 判断</th></tr></thead>
+              <tbody>
+                <tr><td><strong>任务入口</strong></td><td>WorkBuddy 偏桌面助手和多 IM 触发；钉钉悟空、飞书 Aily 偏平台内工作入口；Manus / Genspark 偏场景和产物入口；Codex 以开发任务为入口</td><td>Bytecp 有新任务、历史提问、专家、技能、自动化、IM 频道等入口</td><td>入口能力较丰富，但主入口应聚焦<span class="keyword">“新任务 + 高频任务场景”</span>。专家、技能、连接器应作为任务过程中的推荐能力，而不是让用户先选择</td></tr>
+                <tr><td><strong>专家 / 角色化</strong></td><td>WorkBuddy 更偏通用助手；钉钉悟空偏 AI 员工和行业方案；飞书 Aily 偏 AI 顾问；QwenPaw 和 Codex 不强调角色化专家</td><td>Bytecp 已有专家模块，并具备较强的角色化表达</td><td><span class="keyword">“专家角色化”</span>是 Bytecp 的关键差异点。建议将专家定义为“谁来做”，并强化专家能力边界、示例产物、适用场景和一键召唤</td></tr>
+                <tr><td><strong>任务规划</strong></td><td>Claude Cowork、Manus 强调用户给目标后 AI 自主处理；钉钉悟空强调企业任务和行业方案执行；Codex 围绕工程任务拆解、执行、测试</td><td>Bytecp 已有“自主规划与执行”的产品表达</td><td>需要把规划过程产品化，让用户看到目标理解、执行步骤、预计产物、所需资料和确认点</td></tr>
+                <tr><td><strong>执行过程</strong></td><td>Codex 的任务状态、日志、测试输出和变更记录较成熟；钉钉悟空偏企业级执行和审计；飞书 Aily 更偏协同场景内辅助</td><td>Bytecp 有步骤、产物、文件、变更的结构基础</td><td>应强化执行状态，让用户感知 AI 正在推进任务，而不是只看到等待和结果。执行过程应从“聊天流”转为<span class="keyword">“任务流”</span></td></tr>
+                <tr><td><strong>产物管理</strong></td><td>Manus / Genspark 产物心智强；Claude Cowork 强调交付物；WorkBuddy 和钉钉悟空更偏办公任务结果；飞书 Aily 偏知识与内容输出</td><td>Bytecp 已有产物、全部文件、变更入口</td><td>产物交付是 Bytecp 的核心价值。应将产物区提升为<span class="keyword">核心工作区</span>，突出文档、表格、报告、文件、版本和变更</td></tr>
+                <tr><td><strong>技能体系</strong></td><td>QwenPaw 有较强开源技能生态；WorkBuddy 强调业务 Skills；钉钉悟空偏低代码和行业方案；飞书 Aily 偏应用市场和知识能力；Codex 有面向开发的 Skills</td><td>Bytecp 有技能广场、安装、创建、上传技能</td><td>建议将技能定义为“做什么能力”，例如 PDF 总结、Excel 清洗、竞品表生成、周报生成。同时降低技能创建门槛，支持<span class="keyword">自然语言生成技能</span></td></tr>
+                <tr><td><strong>连接器 / IM 集成</strong></td><td>WorkBuddy、QwenPaw 都强调多 IM；钉钉悟空深度集成钉钉；飞书 Aily 深度集成飞书；Claude Cowork 偏本地文件和应用连接</td><td>Bytecp 有连接器 Beta、工作空间、IM 频道、MCP、工具集成</td><td>Bytecp 的优势应是<span class="keyword">“多 IM 但轻量连接”</span>。应将连接器从技术配置转化为“让 AI 读取授权资料、在 IM 中接收任务和推送结果”</td></tr>
+                <tr><td><strong>自动化 / 定时任务</strong></td><td>QwenPaw 支持定时任务；WorkBuddy、钉钉悟空、飞书 Aily 均具备不同程度的自动化或工作流能力；Manus / Genspark 强调工作流</td><td>Bytecp 有自动化入口，可按计划执行任务</td><td>自动化不应作为冷启动主入口，更适合在<span class="keyword">用户完成重复任务后引导保存</span>，例如“每周五自动生成周报”</td></tr>
+                <tr><td><strong>本地与安全</strong></td><td>Codex 强调沙箱、日志和变更证据；钉钉悟空、飞书 Aily 强在企业权限、安全审计和组织治理；QwenPaw 强在本地优先</td><td>Bytecp 有本地运行、安全可控的表达</td><td>Bytecp 要把<span class="keyword">“安全可控”</span>产品化：文件访问确认、外部工具调用确认、高风险动作二次确认、执行日志、版本回退和用户随时接管</td></tr>
+                <tr><td><strong>能力复用</strong></td><td>WorkBuddy 通过 Skills 复用业务能力；QwenPaw 通过技能和 Agent 复用；钉钉悟空通过 AI 员工 / 行业方案复用；飞书 Aily 通过知识库和应用复用</td><td>Bytecp 可通过专家、技能、自动化沉淀能力</td><td>应让用户在任务完成后自然保存为专家、技能或自动化，形成个人或小团队的<span class="keyword">工作能力库</span></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">功能层结论与优化方向</p><h2>功能层结论与优化方向</h2></div></div>
+            <p class="section-copy">Bytecp 当前并不缺基础能力，反而已经具备较完整的 Agent 模块雏形。真正需要优化的是：<strong>不要继续横向堆叠功能，而要围绕“完成任务”重组能力关系。</strong></p>
+            <div class="quote-card"><p>任务目标 → 系统理解 → 执行计划 → 调用专家 / 技能 / 连接器 → <span class="keyword">生成产物</span> → 追踪变更 → 复用为专家 / 技能 / 自动化。</p></div>
+            <table class="content-table" aria-label="功能层优化方向">
+              <thead><tr><th>当前问题</th><th>优化方向</th></tr></thead>
+              <tbody>
+                <tr><td>功能入口多，用户不知道先从哪里开始</td><td>首页从“功能入口”改成<span class="keyword">“任务入口”</span>，优先展示整理资料、总结文件、生成报告、分析竞品、处理表格、准备会议材料、生成周报、制定计划等高频场景</td></tr>
+                <tr><td>专家、技能、连接器、自动化概念容易混淆</td><td>明确解释：专家 = 谁来做；技能 = 做什么；连接器 = 读取哪里的信息；自动化 = 什么时候自动做</td></tr>
+                <tr><td>专家角色化优势还没有完全转化为任务入口</td><td>在首页和新任务页根据用户输入<span class="keyword">推荐最适合的专家</span>，并展示专家适用场景、示例产物和推荐原因</td></tr>
+                <tr><td>任务规划能力有表达，但过程不够可见</td><td>提交任务后展示目标理解、执行步骤、预计产物、所需资料和确认点</td></tr>
+                <tr><td>产物和变更还没有成为核心感知</td><td>将产物区作为<span class="keyword">核心交付区域</span>，突出文件、版本、变更、下载、分享和继续修改</td></tr>
+                <tr><td>连接器配置偏技术</td><td>默认提供<span class="keyword">轻量连接和扫码引导</span>，将 Client ID / Secret 等配置隐藏到高级选项</td></tr>
+                <tr><td>自动化与任务结果衔接不强</td><td>在任务完成后引导“保存为自动化”，并提供常见模板，例如每天抓热点、每周生成周报</td></tr>
+                <tr><td>技能创建仍有门槛</td><td>支持<span class="keyword">自然语言创建技能</span>，由系统自动生成技能 prompt、执行步骤和输出格式</td></tr>
+                <tr><td>安全和信任机制不够显性</td><td>增加<span class="keyword">权限确认、操作日志、文件变更预览、版本回退</span>和高风险操作二次确认</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </article>
+
+      <article class="page" id="page-07" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">07 / 用户体验对比</p>
+            <h1>用户体验对比：理解成本、执行感、产物感与信任感</h1>
+            <p class="lead">本部分从用户体验层对比 Bytecp 与竞品，重点判断：用户是否能快速理解 Bytecp、顺利开始任务、感知执行过程、信任结果，并愿意复用。</p>
+          </div>
+        </header>
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">7.1</p><h2>体验对比与 Bytecp 判断</h2></div></div>
+            <table class="content-table" aria-label="体验对比与 Bytecp 判断">
+              <thead><tr><th>体验维度</th><th>竞品表现</th><th>Bytecp 当前状态</th><th>Bytecp 体验判断</th></tr></thead>
+              <tbody>
+                <tr><td><strong>第一眼理解成本</strong></td><td>WorkBuddy 有桌面助手心智；钉钉悟空、飞书 Aily 依赖企业协作平台心智；Manus / Genspark 直接展示产物或任务入口</td><td>Bytecp 当前表达强调 AI 助手、本地 Agent、步骤、产物、变更可追溯，但功能入口较多</td><td>用户可能知道这是 AI 助手，但不一定知道能帮自己完成什么；体验表达应优先回答<span class="keyword">“能完成什么任务”</span></td></tr>
+                <tr><td><strong>任务启动成本</strong></td><td>WorkBuddy、Manus / Genspark 通过场景入口降低启动成本；钉钉悟空、飞书 Aily 依赖平台工作流入口；Claude Cowork 强调直接委派任务</td><td>Bytecp 有新任务入口，也有专家、技能、连接器、自动化等能力入口</td><td>自然语言目标应成为默认起点，专家、技能、连接器更适合作为系统理解任务后的推荐结果</td></tr>
+                <tr><td><strong>专家召唤感</strong></td><td>WorkBuddy 更偏通用助手；钉钉悟空偏 AI 员工；飞书 Aily 偏 AI 顾问；QwenPaw 不强调专家人格</td><td>Bytecp 有“专家”模块和“召唤”心智</td><td><span class="keyword">专家角色化</span>是 Bytecp 的体验差异点，但不应增加选择负担；理想状态是专家跟随任务自然出现</td></tr>
+                <tr><td><strong>任务执行感</strong></td><td>Codex 的任务状态、日志、变更记录较强；钉钉悟空具备企业级执行和审计心智；飞书 Aily 更偏协同辅助</td><td>Bytecp 有自主规划与执行的概念，但用户对执行过程的感知还需要强化</td><td>体验判断重点不是展示更多步骤，而是让用户持续知道任务处于理解、规划、执行、等待确认或已完成的哪一阶段</td></tr>
+                <tr><td><strong>产物感</strong></td><td>Manus / Genspark 强调产物生成；Claude Cowork 强调交付物；飞书 Aily 偏内容和知识输出；Codex 强调代码变更结果</td><td>Bytecp 有产物、全部文件、变更结构</td><td><span class="keyword">产物交付</span>应成为 Bytecp 区别于普通聊天助手的核心感知，聊天回复只是过程说明，不是最终价值本身</td></tr>
+                <tr><td><strong>信任感</strong></td><td>钉钉悟空、飞书 Aily 强在企业权限和审计；Codex 强在日志、沙箱和变更；QwenPaw 强在本地优先</td><td>Bytecp 有本地运行、安全可控、可追溯的基础表达</td><td>信任感来自可确认、可追溯、可回退，而不是只强调安全概念；用户需要看见关键动作由自己掌控</td></tr>
+                <tr><td><strong>轻量感</strong></td><td>钉钉悟空、飞书 Aily 更偏平台级能力；QwenPaw 更偏配置；Manus / Genspark 更偏大而全</td><td>Bytecp 有桌面助手的轻量潜力，但模块较多</td><td>Bytecp 的轻量感应体现在默认路径少配置、少解释、少跳转，复杂能力保留但<span class="keyword">高级能力后置</span></td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">体验层结论</p><h2>体验层结论</h2></div></div>
+            <p class="section-copy">Bytecp 当前最大的体验问题不是缺少能力，而是：</p>
+            <div class="quote-card"><p>能力很多，但用户第一眼不一定知道如何用这些能力完成自己的任务。</p></div>
+            <p class="section-copy">因此，体验层更适合作为设计评审时的判断标准：</p>
+            <ul class="plain-list">
+              <li><span>1</span><p><strong>用户是否快速知道 Bytecp 能帮自己完成什么？</strong> 如果第一眼只能看到专家、技能、连接器等模块，理解成本就偏高。</p></li>
+              <li><span>2</span><p><strong>用户是否能不做复杂选择就开始任务？</strong> 专家、技能、资料和连接器应服务于任务，而不是先成为用户的选择题。</p></li>
+              <li><span>3</span><p><strong>用户是否持续知道 AI 正在做什么？</strong> 执行过程需要让用户感知状态、确认点和风险边界。</p></li>
+              <li><span>4</span><p><strong>结果是否以<span class="keyword">可交付产物</span>呈现？</strong> Bytecp 的价值应落在文件、报告、表格、方案、变更和可复用能力上。</p></li>
+            </ul>
+            <div class="quote-card"><p>流程链路回答“任务如何完成”，体验对比回答“用户如何感知这个过程”，最终再沉淀为设计目标。</p></div>
+          </section>
+        </div>
+      </article>
+
+      <article class="page" id="page-08" data-search-block>
+        <header class="page-hero">
+          <div>
+            <p class="eyebrow">08 / 差异化竞争点与体验优化目标</p>
+            <h1>Bytecp 差异化竞争点与体验优化目标</h1>
+            <p class="lead">基于战略层、功能层和体验层对比，Bytecp 最适合形成的差异化不是“能力最全”，而是角色化专家驱动的轻量桌面办公 Agent。</p>
+          </div>
+        </header>
+        <div class="page-body">
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">8.1</p><h2>核心差异化总结</h2></div></div>
+            <div class="quote-card"><p><span class="keyword">角色化专家驱动</span>的<span class="keyword">轻量桌面办公 Agent</span>。</p></div>
+            <table class="content-table" aria-label="核心差异化总结">
+              <thead><tr><th>差异化方向</th><th>具体含义</th><th>相对竞品的差异</th></tr></thead>
+              <tbody>
+                <tr><td><strong>专家角色化的轻量办公入口</strong></td><td>用户不需要理解 Agent 底层逻辑，只需要按任务召唤合适专家，例如产品、法务、财税、设计、市场等</td><td>相比 WorkBuddy 的通用助手、飞书 Aily 的 AI 顾问、钉钉悟空的 AI 员工，Bytecp 可以用<span class="keyword">“领域专家”</span>降低用户理解成本</td></tr>
+                <tr><td><strong>面向非技术知识工作者</strong></td><td>重点服务产品、运营、市场、行政、咨询、HR、销售等人群</td><td>区别于 Codex 的开发者定位，也比 QwenPaw <span class="keyword">更低门槛</span></td></tr>
+                <tr><td><strong>产物交付导向，而非对话导向</strong></td><td>用户不是来聊天，而是让 AI 帮自己完成文档、报告、表格、方案等工作结果</td><td>相比普通问答 / 顾问型工具，更强调<span class="keyword">“任务完成”和“文件交付”</span></td></tr>
+                <tr><td><strong>业务人员友好的零代码技能与专家定制</strong></td><td>用户可以通过自然语言或模板沉淀自己的工作流，而不是写代码或配置复杂流程</td><td>相比 QwenPaw、Codex 更适合<span class="keyword">普通业务人员</span>；相比平台级产品更适合个人和小团队快速上手</td></tr>
+                <tr><td><strong>多 IM 但轻量连接</strong></td><td>用户可以通过微信、企微、飞书、钉钉等渠道发起任务和接收结果</td><td>相比钉钉悟空、飞书 Aily 的单生态绑定，Bytecp 应强调<span class="keyword">跨平台</span>；相比 QwenPaw 则要降低配置成本</td></tr>
+                <tr><td><strong>步骤、产物、变更可追溯</strong></td><td>用户能看到 AI 做了什么、生成了什么、改了什么</td><td>借鉴 Codex 的<span class="keyword">可信执行机制</span>，但应用在非技术办公任务中</td></tr>
+                <tr><td><strong>小团队 / 个人的性价比定位</strong></td><td>聚焦个人和小团队的轻量任务执行，避免一开始进入重型企业采购</td><td>相比钉钉悟空、飞书 Aily、Microsoft Agent 365 这类企业平台，Bytecp 可用<span class="keyword">更低成本和更快上手</span>形成切入口</td></tr>
+                <tr><td><strong>本地运行、安全可控</strong></td><td>通过权限确认、关键动作确认、日志和版本回退建立信任</td><td>相比纯云端 Agent，更适合处理<span class="keyword">本地文件和个人工作资料</span></td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">8.2</p><h2>产品战略结论</h2></div></div>
+            <p class="section-copy">Bytecp 不应该做成“低配 Codex”，也不适合一开始做成“企业版钉钉悟空 / 飞书 Aily”。它更适合站在一个<span class="keyword">“更轻、更明确”</span>的位置：</p>
+            <div class="quote-card"><p><span class="keyword">角色化专家驱动</span>的<span class="keyword">轻量桌面 AI 办公助理</span>。</p></div>
+            <p class="section-copy">更面向用户的表达是：</p>
+            <div class="quote-card"><p>Bytecp 是你的桌面 AI 办公室，需要什么专家，就召唤什么专家；<span class="keyword">一句话交代任务</span>，AI 自动执行并交付可用产物。</p></div>
+            <p class="section-copy">Bytecp 的产品机会不在于“比所有 Agent 都强”，而在于找到一个更清晰、更低门槛的切入点：</p>
+            <div class="quote-card"><p>让业务人员和知识工作者用一句话召唤领域专家，把文档、报告、表格、分析、会议材料等任务交给 AI 执行，并获得<span class="keyword">可追溯、可复用、可交付</span>的工作产物。</p></div>
+            <p class="section-copy">因此，Bytecp 后续应优先建立三条产品主线：</p>
+            <ul class="plain-list">
+              <li><span>1</span><p><strong>专家主线</strong>：让用户清楚知道不同专家分别适合解决什么问题。</p></li>
+              <li><span>2</span><p><strong>任务主线</strong>：让用户用自然语言快速交代目标，系统自动匹配专家、技能和资料。</p></li>
+              <li><span>3</span><p><strong>产物主线</strong>：让用户获得可继续编辑、下载、分享、复用和追溯的工作结果。</p></li>
+            </ul>
+          </section>
+          <section class="section" data-search-block>
+            <div class="section-header"><div><p class="section-kicker">8.3</p><h2>设计目标 / 体验优化目标</h2></div></div>
+            <div class="quote-card"><p><span class="keyword">降低理解成本</span>，降低任务启动前的决策成本，<span class="keyword">强化任务执行感</span>，<span class="keyword">突出产物价值</span>，<span class="keyword">建立用户信任</span>，并让高频能力自然沉淀。</p></div>
+            <table class="content-table" aria-label="设计目标与体验优化方向">
+              <thead><tr><th>设计目标</th><th>具体说明</th><th>对应体验优化方向</th></tr></thead>
+              <tbody>
+                <tr><td><strong>降低理解成本</strong></td><td>让用户第一眼知道 Bytecp 能帮自己完成什么，而不是先理解专家、技能、连接器、自动化、IM 频道等功能模块</td><td><ul><li>首页从“功能入口”改成<span class="keyword">“任务入口”</span>，优先展示整理资料、总结文件、生成报告、分析竞品、处理表格、准备会议材料、生成周报、制定计划等高频任务。</li><li>首次打开时展示 3–5 个新手引导卡片，例如写周报、审合同、生成 PPT。</li><li>根据用户选择的职业或兴趣，推荐 3 个常用专家。</li><li>输入框上方增加“试试这样说”，降低空白输入框带来的启动压力。</li></ul></td></tr>
+                <tr><td><strong>降低任务启动前的决策成本</strong></td><td>用户不需要先判断该选专家、技能、连接器还是自动化，只需要先说清楚自己想完成什么，系统再根据任务内容推荐合适能力</td><td><ul><li>以自然语言任务输入为主入口，用户先描述目标，系统再推荐专家、技能、文件、连接器或历史任务模板。</li><li>支持 / 或 @ 快速唤起专家 / 技能，但不要求用户冷启动时先选择。</li><li>输入时自动识别意图并推荐专家，例如用户输入“帮我分析几个竞品”，系统推荐竞品分析专家、竞品对比技能、网页读取能力和 Markdown 报告产物。</li><li>专家选择从“用户主动浏览列表”转为<span class="keyword">“系统根据任务自动推荐”</span>，并说明推荐原因。</li></ul></td></tr>
+                <tr><td><strong>增强任务执行感</strong></td><td>让用户感知 AI 正在替自己推进任务，而不是只看到等待状态或普通聊天回复</td><td><ul><li>新任务页不应只进入对话，而应立即展示系统对目标的理解、计划执行步骤、预计生成产物、需要用户补充或确认的信息。</li><li>在会话中展示<span class="keyword">“理解 → 规划 → 执行 → 完成”的任务进度</span>，并显示当前步骤和预计时间。</li><li>每个任务都应有明确状态，例如待理解、已规划、执行中、需要确认、已生成产物、失败可重试、已保存为能力。</li><li>提供失败 / 重试 / 暂停 / 继续机制，让用户感知任务可控。</li></ul></td></tr>
+                <tr><td><strong>突出产物价值</strong></td><td>让用户明确感知最终得到的是可用工作结果，而不是普通聊天回复</td><td><ul><li>任务完成后默认展开<span class="keyword">产物面板</span>，如果任务有产物，直接展示产物摘要。</li><li>在会话中用产物卡片展示文件名、类型、大小、修改时间、下载按钮。</li><li>将技术化标签改成更直白的“产物 / 工作目录 / 修改记录”。</li><li>产物卡片支持发送到微信 / 飞书 / 钉钉、复制链接、打开文件位置。</li><li>支持产物版本对比、修改建议批注、继续修改和导出下载。</li></ul></td></tr>
+                <tr><td><strong>建立过程信任感</strong></td><td>让用户知道 AI 做了什么、调用了什么、修改了什么，并且用户始终可以控制关键动作</td><td><ul><li>首次使用时明确告诉用户 AI 会操作哪些文件、如何撤销、数据是否上传。</li><li>读取文件、修改文件、发送邮件、访问 IM 等<span class="keyword">权限分开请求</span>。</li><li>文件访问、外部工具调用、高风险动作均需确认；删除文件、发送邮件、修改系统配置等动作需要二次确认。</li><li>记录每个任务的操作步骤和修改文件，提供执行日志、失败原因说明和文件变更预览。</li><li>支持版本回退或 24 小时一键回滚，用户可随时暂停 / 接管任务。</li><li>明确说明哪些数据本地处理、哪些数据上传到云端。</li></ul></td></tr>
+                <tr><td><strong>促进能力复用</strong></td><td>让一次任务可以沉淀为长期可复用的工作能力</td><td><ul><li>任务完成后引导<span class="keyword">保存为专家、技能或自动化</span>。</li><li>同类任务多次发生后，提示“是否保存为常用任务模板”或“是否设置为每周自动执行”。</li><li>提供自动化模板库，例如每天早上 9 点抓热点、每周五生成周报。</li><li>支持自然语言创建技能，系统自动生成技能 prompt、执行步骤和输出格式。</li><li>在专家详情页展示该专家会调用哪些技能，在技能详情页展示哪些专家会用到该技能。</li></ul></td></tr>
+                <tr><td><strong>保持轻量易用</strong></td><td>避免 1.0 阶段给普通用户过多配置负担，让复杂能力在需要时再出现</td><td><ul><li><span class="keyword">高级能力后置</span>，默认主流程聚焦“输入任务 → 执行 → 产物 → 复用”。</li><li>默认使用扫码连接 IM，将 Client ID / Secret 等技术配置隐藏为高级选项。</li><li>为每个 IM 平台提供 3 步图文配置教程。</li><li>用开关和图示说明配对模式与开放模式的区别。</li><li>IM 端只保留发起任务和查看结果，复杂操作引导回 PC 端。</li></ul></td></tr>
+              </tbody>
+            </table>
+            <p class="section-copy">最终，Bytecp 的体验优化不应围绕“展示更多功能”展开，而应围绕一个更清晰的用户目标展开：</p>
+            <div class="quote-card"><p>让用户<span class="keyword">更快交代任务</span>，更清楚看到过程，<span class="keyword">更放心获得结果</span>，并更自然地复用能力。</p></div>
+          </section>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <aside class="drawer" id="detailDrawer" aria-hidden="true" aria-label="详情抽屉">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <header class="drawer-header">
+        <div>
+          <span id="drawerMeta">核心价值点</span>
+          <h2 id="drawerTitle">详情</h2>
+        </div>
+        <button class="drawer-close focus-ring" type="button" aria-label="关闭详情">×</button>
+      </header>
+      <div class="drawer-body">
+        <p id="drawerBody"></p>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const pages = Array.from(document.querySelectorAll(".page"));
+    const navItems = Array.from(document.querySelectorAll("[data-page-target]"));
+    const toc = document.querySelector("#toc");
+    const searchInput = document.querySelector("#reportSearch");
+    const searchStatus = document.querySelector("#searchStatus");
+    const drawer = document.querySelector("#detailDrawer");
+    const drawerTitle = document.querySelector("#drawerTitle");
+    const drawerMeta = document.querySelector("#drawerMeta");
+    const drawerBody = document.querySelector("#drawerBody");
+    const drawerClose = document.querySelector(".drawer-close");
+
+    function syncTocPosition(item) {
+      if (!toc || toc.scrollHeight <= toc.clientHeight) return;
+      const padding = 12;
+      const itemTop = item.offsetTop;
+      const itemBottom = itemTop + item.offsetHeight;
+      const visibleTop = toc.scrollTop;
+      const visibleBottom = visibleTop + toc.clientHeight;
+
+      if (itemTop < visibleTop + padding) {
+        toc.scrollTo({ top: Math.max(0, itemTop - padding), behavior: "smooth" });
+      } else if (itemBottom > visibleBottom - padding) {
+        toc.scrollTo({ top: itemBottom - toc.clientHeight + padding, behavior: "smooth" });
+      }
+    }
+
+    function setActivePage(pageId, updateHash = true) {
+      navItems.forEach((item) => {
+        const isCurrent = item.dataset.pageTarget === pageId;
+        if (isCurrent) {
+          item.setAttribute("aria-current", "page");
+          syncTocPosition(item);
+        } else {
+          item.removeAttribute("aria-current");
+        }
+      });
+      if (updateHash) {
+        history.replaceState(null, "", "#" + pageId);
+      }
+    }
+
+    function scrollToPage(pageId, updateHash = true, behavior = "smooth") {
+      const page = document.getElementById(pageId);
+      if (!page) return;
+      page.scrollIntoView({ behavior, block: "start" });
+      setActivePage(pageId, updateHash);
+    }
+
+    navItems.forEach((item) => {
+      item.addEventListener("click", () => scrollToPage(item.dataset.pageTarget));
+    });
+
+    document.querySelectorAll("[data-page-jump]").forEach((button) => {
+      button.addEventListener("click", () => scrollToPage(button.dataset.pageJump));
+    });
+
+    function openDrawer(title, meta, body) {
+      drawerTitle.textContent = title;
+      drawerMeta.textContent = meta;
+      drawerBody.textContent = body;
+      drawer.classList.add("is-open");
+      drawer.setAttribute("aria-hidden", "false");
+      drawerClose.focus();
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("is-open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    document.querySelectorAll("[data-detail-title]").forEach((button) => {
+      button.addEventListener("click", () => {
+        openDrawer(button.dataset.detailTitle, button.dataset.detailMeta, button.dataset.detailBody);
+      });
+    });
+
+    drawerClose.addEventListener("click", closeDrawer);
+    drawer.addEventListener("click", (event) => {
+      if (event.target === drawer) closeDrawer();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeDrawer();
+      if (event.key === "/" && document.activeElement !== searchInput) {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    searchInput.addEventListener("input", () => {
+      const query = searchInput.value.trim().toLowerCase();
+      const blocks = Array.from(document.querySelectorAll("[data-search-block]"));
+      if (!query) {
+        blocks.forEach((block) => block.classList.remove("search-dim"));
+        searchStatus.classList.remove("is-visible");
+        searchStatus.textContent = "";
+        return;
+      }
+
+      let matches = 0;
+      blocks.forEach((block) => {
+        const isMatch = block.textContent.toLowerCase().includes(query);
+        block.classList.toggle("search-dim", !isMatch);
+        if (isMatch) matches += 1;
+      });
+      searchStatus.textContent = `搜索“${searchInput.value}”：找到 ${matches} 个相关内容区块。未匹配区块已弱化显示。`;
+      searchStatus.classList.add("is-visible");
+    });
+
+    document.querySelector("[data-action='print']").addEventListener("click", () => window.print());
+    document.querySelector("[data-action='toc']").addEventListener("click", () => {
+      document.querySelector("#toc").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    const pageObserver = new IntersectionObserver(
+      (entries) => {
+        const visibleEntries = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visibleEntries.length) {
+          setActivePage(visibleEntries[0].target.id, false);
+        }
+      },
+      {
+        root: null,
+        rootMargin: "-22% 0px -62% 0px",
+        threshold: 0.01
+      }
+    );
+
+    pages.forEach((page) => pageObserver.observe(page));
+
+    const initialPage = location.hash ? location.hash.slice(1) : "page-01";
+    if (pages.some((page) => page.id === initialPage)) {
+      setActivePage(initialPage, false);
+    } else {
+      setActivePage("page-01", false);
+    }
+  </script>
+</body>
+</html>
